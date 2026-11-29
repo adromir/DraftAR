@@ -1,0 +1,6 @@
+{
+  "name": "DraftAR",
+  "description": "ARCore floorplan scanner with real-time measurements, doors and windows, multi-room alignment, PDF and DXF CAD export, and desktop REST API sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
