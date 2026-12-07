@@ -116,6 +116,24 @@
     <string name="ar_floor_locked_title">Boden ausgerichtet • %1$s</string>
     <string name="ar_floor_locked_hint">%1$d Bodenfläche(n) erfasst • Bereit zum Markieren</string>
 
+    <!-- Room Label Assignment -->
+    <string name="room_label_assign_title">Raumnamen vergeben</string>
+    <string name="room_label_save_scanned_title">Gescannten Raum benennen</string>
+    <string name="room_label_assign_subtitle">Wähle einen Raumtyp oder gib eine eigene Bezeichnung zum Speichern ein.</string>
+    <string name="room_label_presets_heading">Häufige Räume</string>
+    <string name="room_label_recent_heading">Gespeicherte Bezeichnungen</string>
+    <string name="room_label_save_room_cta">Raum speichern</string>
+    <string name="room_label_renamed_banner">Raumbezeichnung „%1$s“ gespeichert</string>
+    <string name="blueprint_rename_room_cd">Raumnamen vergeben</string>
+    <string name="room_preset_kitchen">Küche</string>
+    <string name="room_preset_bedroom">Schlafzimmer</string>
+    <string name="room_preset_living_room">Wohnzimmer</string>
+    <string name="room_preset_bathroom">Badezimmer</string>
+    <string name="room_preset_hallway">Flur</string>
+    <string name="room_preset_office">Arbeitszimmer</string>
+    <string name="room_preset_dining_room">Esszimmer</string>
+    <string name="room_preset_balcony">Balkon</string>
+
     <!-- AR ViewModel Feedback -->
     <string name="ar_msg_aim_surface">Auf eine erkannte Fläche zielen, bevor ein Punkt gesetzt wird</string>
     <string name="ar_msg_too_close">Mindestens 15 cm Abstand zur vorherigen Ecke einhalten</string>
@@ -235,4 +253,40 @@
     <string name="export_sync_history_title">Desktop-Sync-Verlauf</string>
     <string name="export_network_error">Netzwerkfehler</string>
     <string name="export_select_plan_first">Bitte zuerst einen Grundriss auswählen oder erstellen</string>
+
+    <!-- GitHub Releases App Updates -->
+    <string name="update_card_title">App-Updates</string>
+    <string name="update_card_subtitle">Auf GitHub Releases nach neueren Versionen suchen</string>
+    <string name="update_current_version">Installierte Version: %1$s</string>
+    <string name="update_repo_label">GitHub-Repository (Inhaber/Repo)</string>
+    <string name="update_repo_placeholder">inhaber/draftar-android</string>
+    <string name="update_repo_helper">Öffentliches GitHub-Repository oder URL eingeben</string>
+    <string name="update_repo_invalid">Gültiges GitHub-Repository eingeben (z. B. Inhaber/Repo)</string>
+    <string name="update_auto_check_title">Beim Start prüfen</string>
+    <string name="update_auto_check_subtitle">Beim Öffnen von DraftAR automatisch auf GitHub Releases prüfen</string>
+    <string name="update_action_check">Nach Updates suchen</string>
+    <string name="update_action_checking">Suche läuft…</string>
+    <string name="update_action_download">Update herunterladen</string>
+    <string name="update_action_release_notes">Versionshinweise</string>
+    <string name="update_action_view_github">Auf GitHub ansehen</string>
+    <string name="update_action_later">Später</string>
+    <string name="update_status_up_to_date">Auf dem neuesten Stand (v%1$s)</string>
+    <string name="update_status_available">Update verfügbar: %1$s → %2$s</string>
+    <string name="update_status_not_configured">Oben ein GitHub-Repository angeben, um nach Updates zu suchen.</string>
+    <string name="update_banner_title">Neue Version %1$s verfügbar</string>
+    <string name="update_banner_subtitle">Tippen für Versionshinweise und Download im Browser</string>
+    <string name="update_banner_dismiss_cd">Update-Hinweis schließen</string>
+    <string name="update_dialog_title">Update verfügbar</string>
+    <string name="update_dialog_version_transition">%1$s → %2$s</string>
+    <string name="update_dialog_apk_info">Paket: %1$s (%2$s)</string>
+    <string name="update_dialog_no_apk_notice">Kein APK-Paket in diesem Release gefunden. Stattdessen wird die GitHub-Release-Seite geöffnet.</string>
+    <string name="update_dialog_notes_header">Neuerungen</string>
+    <string name="update_dialog_notes_empty">Für diese Version wurden keine Versionshinweise angegeben.</string>
+    <string name="update_dialog_browser_hint">Downloads werden im Browser geöffnet und über den Android-Systeminstaller installiert.</string>
+    <string name="update_error_not_found">Kein veröffentlichtes Release für dieses Repository gefunden.</string>
+    <string name="update_error_rate_limited">GitHub-API-Limit erreicht. Bitte später erneut versuchen.</string>
+    <string name="update_error_http">GitHub hat eine unerwartete Antwort geliefert (%1$s).</string>
+    <string name="update_error_network">GitHub konnte nicht erreicht werden. Internetverbindung prüfen.</string>
+    <string name="update_error_parse">Release-Metadaten von GitHub konnten nicht gelesen werden.</string>
+    <string name="update_error_open_browser">Browser konnte für den Update-Link nicht geöffnet werden.</string>
 </resources>

@@ -23,7 +23,9 @@ data class AppPreferences(
     val serverConfig: ServerConfig = ServerConfig(),
     val defaultWallThicknessM: Double = 0.15,
     val defaultCeilingHeightM: Double = 2.70,
-    val snapOrthogonal: Boolean = true
+    val snapOrthogonal: Boolean = true,
+    val githubRepo: String = "",
+    val autoCheckUpdates: Boolean = true
 )
 
 class SettingsDataStore(private val context: Context) {
@@ -41,6 +43,8 @@ class SettingsDataStore(private val context: Context) {
         val WALL_THICKNESS = doublePreferencesKey("wall_thickness_m")
         val CEILING_HEIGHT = doublePreferencesKey("ceiling_height_m")
         val SNAP_ORTHO = booleanPreferencesKey("snap_orthogonal")
+        val GITHUB_REPO = stringPreferencesKey("github_repo")
+        val AUTO_CHECK_UPDATES = booleanPreferencesKey("auto_check_updates")
     }
 
     val preferencesFlow: Flow<AppPreferences> = context.draftArDataStore.data.map { prefs ->
@@ -71,7 +75,9 @@ class SettingsDataStore(private val context: Context) {
             ),
             defaultWallThicknessM = prefs[Keys.WALL_THICKNESS] ?: 0.15,
             defaultCeilingHeightM = prefs[Keys.CEILING_HEIGHT] ?: 2.70,
-            snapOrthogonal = prefs[Keys.SNAP_ORTHO] ?: true
+            snapOrthogonal = prefs[Keys.SNAP_ORTHO] ?: true,
+            githubRepo = prefs[Keys.GITHUB_REPO] ?: "",
+            autoCheckUpdates = prefs[Keys.AUTO_CHECK_UPDATES] ?: true
         )
     }
 
@@ -94,6 +100,14 @@ class SettingsDataStore(private val context: Context) {
 
     suspend fun setSnapOrthogonal(enabled: Boolean) {
         context.draftArDataStore.edit { it[Keys.SNAP_ORTHO] = enabled }
+    }
+
+    suspend fun setGitHubRepo(repo: String) {
+        context.draftArDataStore.edit { it[Keys.GITHUB_REPO] = repo.trim() }
+    }
+
+    suspend fun setAutoCheckUpdates(enabled: Boolean) {
+        context.draftArDataStore.edit { it[Keys.AUTO_CHECK_UPDATES] = enabled }
     }
 
     suspend fun updateServerConfig(config: ServerConfig) {

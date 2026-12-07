@@ -116,6 +116,24 @@
     <string name="ar_floor_locked_title">Floor aligned • %1$s</string>
     <string name="ar_floor_locked_hint">%1$d floor plane(s) locked • Ready to mark corners</string>
 
+    <!-- Room Label Assignment -->
+    <string name="room_label_assign_title">Assign Room Name</string>
+    <string name="room_label_save_scanned_title">Name Scanned Room</string>
+    <string name="room_label_assign_subtitle">Choose a room type or enter a custom label to save to this floorplan.</string>
+    <string name="room_label_presets_heading">Common Rooms</string>
+    <string name="room_label_recent_heading">Saved Labels</string>
+    <string name="room_label_save_room_cta">Save Room</string>
+    <string name="room_label_renamed_banner">Saved room label \"%1$s\"</string>
+    <string name="blueprint_rename_room_cd">Assign room name</string>
+    <string name="room_preset_kitchen">Kitchen</string>
+    <string name="room_preset_bedroom">Bedroom</string>
+    <string name="room_preset_living_room">Living Room</string>
+    <string name="room_preset_bathroom">Bathroom</string>
+    <string name="room_preset_hallway">Hallway</string>
+    <string name="room_preset_office">Office</string>
+    <string name="room_preset_dining_room">Dining Room</string>
+    <string name="room_preset_balcony">Balcony</string>
+
     <!-- AR ViewModel Feedback -->
     <string name="ar_msg_aim_surface">Aim at a tracked surface before placing a point</string>
     <string name="ar_msg_too_close">Move at least 15 cm away from the previous corner</string>
@@ -235,4 +253,40 @@
     <string name="export_sync_history_title">Desktop Sync History</string>
     <string name="export_network_error">Network Error</string>
     <string name="export_select_plan_first">Select or create a floorplan first</string>
+
+    <!-- GitHub Releases App Updates -->
+    <string name="update_card_title">App Updates</string>
+    <string name="update_card_subtitle">Check GitHub Releases for newer builds</string>
+    <string name="update_current_version">Installed version: %1$s</string>
+    <string name="update_repo_label">GitHub Repository (owner/repo)</string>
+    <string name="update_repo_placeholder">owner/draftar-android</string>
+    <string name="update_repo_helper">Enter a public GitHub repository slug or URL</string>
+    <string name="update_repo_invalid">Enter a valid GitHub repository (e.g. owner/repo)</string>
+    <string name="update_auto_check_title">Check on Startup</string>
+    <string name="update_auto_check_subtitle">Automatically check GitHub Releases when opening DraftAR</string>
+    <string name="update_action_check">Check for Updates</string>
+    <string name="update_action_checking">Checking…</string>
+    <string name="update_action_download">Download Update</string>
+    <string name="update_action_release_notes">Release Notes</string>
+    <string name="update_action_view_github">View on GitHub</string>
+    <string name="update_action_later">Later</string>
+    <string name="update_status_up_to_date">Up to date (v%1$s)</string>
+    <string name="update_status_available">Update available: %1$s → %2$s</string>
+    <string name="update_status_not_configured">Configure a GitHub repository above to check for updates.</string>
+    <string name="update_banner_title">New version %1$s available</string>
+    <string name="update_banner_subtitle">Tap to view release notes and download via browser</string>
+    <string name="update_banner_dismiss_cd">Dismiss update notice</string>
+    <string name="update_dialog_title">Update Available</string>
+    <string name="update_dialog_version_transition">%1$s → %2$s</string>
+    <string name="update_dialog_apk_info">Package: %1$s (%2$s)</string>
+    <string name="update_dialog_no_apk_notice">No APK asset found on this release. Opening the GitHub release page instead.</string>
+    <string name="update_dialog_notes_header">What\'s New</string>
+    <string name="update_dialog_notes_empty">No release notes were provided for this version.</string>
+    <string name="update_dialog_browser_hint">Downloads open in your browser and install via Android\'s system installer.</string>
+    <string name="update_error_not_found">No published release found for this repository.</string>
+    <string name="update_error_rate_limited">GitHub API rate limit reached. Please try again later.</string>
+    <string name="update_error_http">GitHub returned an unexpected response (%1$s).</string>
+    <string name="update_error_network">Could not reach GitHub. Check your internet connection.</string>
+    <string name="update_error_parse">Could not read release metadata from GitHub.</string>
+    <string name="update_error_open_browser">Unable to open browser for the update link.</string>
 </resources>

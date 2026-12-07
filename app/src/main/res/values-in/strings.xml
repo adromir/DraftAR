@@ -116,6 +116,24 @@
     <string name="ar_floor_locked_title">Lantai sejajar • %1$s</string>
     <string name="ar_floor_locked_hint">%1$d bidang lantai terkunci • Siap menandai sudut</string>
 
+    <!-- Room Label Assignment -->
+    <string name="room_label_assign_title">Beri Nama Ruang</string>
+    <string name="room_label_save_scanned_title">Namai Ruang Terpindai</string>
+    <string name="room_label_assign_subtitle">Pilih jenis ruang atau masukkan label khusus untuk disimpan ke denah ini.</string>
+    <string name="room_label_presets_heading">Ruang Umum</string>
+    <string name="room_label_recent_heading">Label Tersimpan</string>
+    <string name="room_label_save_room_cta">Simpan Ruang</string>
+    <string name="room_label_renamed_banner">Label ruang \"%1$s\" disimpan</string>
+    <string name="blueprint_rename_room_cd">Beri nama ruang</string>
+    <string name="room_preset_kitchen">Dapur</string>
+    <string name="room_preset_bedroom">Kamar Tidur</string>
+    <string name="room_preset_living_room">Ruang Tamu</string>
+    <string name="room_preset_bathroom">Kamar Mandi</string>
+    <string name="room_preset_hallway">Lorong</string>
+    <string name="room_preset_office">Ruang Kerja</string>
+    <string name="room_preset_dining_room">Ruang Makan</string>
+    <string name="room_preset_balcony">Balkon</string>
+
     <!-- AR ViewModel Feedback -->
     <string name="ar_msg_aim_surface">Arahkan ke permukaan yang terlacak sebelum menandai titik</string>
     <string name="ar_msg_too_close">Geser minimal 15 cm dari sudut sebelumnya</string>
@@ -235,4 +253,40 @@
     <string name="export_sync_history_title">Riwayat Sinkronisasi Desktop</string>
     <string name="export_network_error">Kesalahan Jaringan</string>
     <string name="export_select_plan_first">Pilih atau buat denah terlebih dahulu</string>
+
+    <!-- GitHub Releases App Updates -->
+    <string name="update_card_title">Pembaruan Aplikasi</string>
+    <string name="update_card_subtitle">Periksa GitHub Releases untuk versi terbaru</string>
+    <string name="update_current_version">Versi terpasang: %1$s</string>
+    <string name="update_repo_label">Repositori GitHub (pemilik/repo)</string>
+    <string name="update_repo_placeholder">pemilik/draftar-android</string>
+    <string name="update_repo_helper">Masukkan slug atau URL repositori GitHub publik</string>
+    <string name="update_repo_invalid">Masukkan repositori GitHub yang valid (mis. pemilik/repo)</string>
+    <string name="update_auto_check_title">Periksa saat Mulai</string>
+    <string name="update_auto_check_subtitle">Periksa GitHub Releases secara otomatis saat membuka DraftAR</string>
+    <string name="update_action_check">Periksa Pembaruan</string>
+    <string name="update_action_checking">Memeriksa…</string>
+    <string name="update_action_download">Unduh Pembaruan</string>
+    <string name="update_action_release_notes">Catatan Rilis</string>
+    <string name="update_action_view_github">Lihat di GitHub</string>
+    <string name="update_action_later">Nanti</string>
+    <string name="update_status_up_to_date">Sudah terbaru (v%1$s)</string>
+    <string name="update_status_available">Pembaruan tersedia: %1$s → %2$s</string>
+    <string name="update_status_not_configured">Atur repositori GitHub di atas untuk memeriksa pembaruan.</string>
+    <string name="update_banner_title">Versi baru %1$s tersedia</string>
+    <string name="update_banner_subtitle">Ketuk untuk melihat catatan rilis dan mengunduh melalui browser</string>
+    <string name="update_banner_dismiss_cd">Tutup pemberitahuan pembaruan</string>
+    <string name="update_dialog_title">Pembaruan Tersedia</string>
+    <string name="update_dialog_version_transition">%1$s → %2$s</string>
+    <string name="update_dialog_apk_info">Paket: %1$s (%2$s)</string>
+    <string name="update_dialog_no_apk_notice">Tidak ada berkas APK pada rilis ini. Membuka halaman rilis GitHub sebagai gantinya.</string>
+    <string name="update_dialog_notes_header">Yang Baru</string>
+    <string name="update_dialog_notes_empty">Tidak ada catatan rilis yang tersedia untuk versi ini.</string>
+    <string name="update_dialog_browser_hint">Unduhan dibuka di browser Anda dan dipasang melalui pemasang sistem Android.</string>
+    <string name="update_error_not_found">Tidak ada rilis yang dipublikasikan untuk repositori ini.</string>
+    <string name="update_error_rate_limited">Batas permintaan API GitHub tercapai. Silakan coba lagi nanti.</string>
+    <string name="update_error_http">GitHub mengembalikan respons tak terduga (%1$s).</string>
+    <string name="update_error_network">Tidak dapat menghubungi GitHub. Periksa koneksi internet Anda.</string>
+    <string name="update_error_parse">Tidak dapat membaca metadata rilis dari GitHub.</string>
+    <string name="update_error_open_browser">Tidak dapat membuka browser untuk tautan pembaruan.</string>
 </resources>

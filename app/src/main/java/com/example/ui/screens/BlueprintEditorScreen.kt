@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Label
 import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.RotateLeft
 import androidx.compose.material.icons.automirrored.filled.RotateRight
@@ -86,6 +87,7 @@ import com.example.ui.components.ManualRoomDialog
 import com.example.ui.components.MultiRoomAlignDialog
 import com.example.ui.components.OpeningDialogRequest
 import com.example.ui.components.OpeningEditorDialog
+import com.example.ui.components.RoomNamePickerDialog
 import com.example.ui.components.RoomPropertiesDialog
 import com.example.util.findActivity
 import com.example.util.labelRes
@@ -97,6 +99,7 @@ import java.util.Locale
 fun BlueprintEditorScreen(
     project: FloorplanProject?,
     editorState: BlueprintEditorState,
+    recentRoomLabels: List<String>,
     unitSystem: UnitSystem,
     darkTheme: Boolean,
     onSelectRoomWall: (String?, Int?) -> Unit,
@@ -104,6 +107,7 @@ fun BlueprintEditorScreen(
     onDragRoom: (String, Double, Double) -> Unit,
     onEndDragRoom: () -> Unit,
     onRotateRoom: (String, Double) -> Unit,
+    onRenameRoom: (String, String) -> Unit,
     onUpdateRoomProps: (String, String, Double, Double) -> Unit,
     onDeleteRoom: (String) -> Unit,
     onResizeWall: (String, Int, Double) -> Unit,
@@ -125,6 +129,7 @@ fun BlueprintEditorScreen(
     val scope = rememberCoroutineScope()
     var showManualRoomDialog by remember { mutableStateOf(false) }
     var showAlignDialog by remember { mutableStateOf(false) }
+    var showRenameRoomDialog by remember { mutableStateOf(false) }
     var showRoomPropsDialog by remember { mutableStateOf(false) }
     var showWallLengthDialog by remember { mutableStateOf(false) }
     var openingDialogMode by remember { mutableStateOf<OpeningDialogRequest?>(null) }
@@ -688,6 +693,16 @@ fun BlueprintEditorScreen(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
+                                IconButton(
+                                    onClick = { showRenameRoomDialog = true },
+                                    modifier = Modifier.testTag("blueprint_rename_room_button")
+                                ) {
+                                    Icon(
+                                        Icons.AutoMirrored.Filled.Label,
+                                        contentDescription = stringResource(R.string.blueprint_rename_room_cd),
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                }
                                 IconButton(onClick = { showRoomPropsDialog = true }) {
                                     Icon(
                                         Icons.Default.Edit,
@@ -801,6 +816,21 @@ fun BlueprintEditorScreen(
             onAlignByWall = { mRoom, mWall, aRoom, aWall ->
                 onAlignByWall(mRoom, mWall, aRoom, aWall)
                 showAlignDialog = false
+            }
+        )
+    }
+
+    if (showRenameRoomDialog && selectedRoom != null) {
+        RoomNamePickerDialog(
+            initialName = selectedRoom.name,
+            fallbackName = selectedRoom.name,
+            title = stringResource(R.string.room_label_assign_title),
+            confirmLabel = stringResource(R.string.action_save),
+            recentSavedLabels = recentRoomLabels,
+            onDismiss = { showRenameRoomDialog = false },
+            onConfirm = { newLabel ->
+                onRenameRoom(selectedRoom.id, newLabel)
+                showRenameRoomDialog = false
             }
         )
     }

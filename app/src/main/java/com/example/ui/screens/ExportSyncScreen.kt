@@ -93,7 +93,11 @@ import com.example.export.PdfExportOptions
 import com.example.export.PdfFloorplanExporter
 import com.example.export.PdfScaleMode
 import com.example.ui.ExportSyncUiState
+import com.example.ui.components.AppUpdatesCard
+import com.example.ui.components.openVerifiedGitHubUrl
 import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.update.GitHubReleaseInfo
+import com.example.update.UpdateCheckResult
 import com.example.util.ThemeMode
 import com.example.util.findActivity
 import com.example.util.labelRes
@@ -110,9 +114,14 @@ fun ExportSyncScreen(
     preferences: AppPreferences,
     syncUiState: ExportSyncUiState,
     syncLogs: List<SyncLogEntry>,
+    updateState: UpdateCheckResult,
     onUnitSystemChange: (UnitSystem) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     onDynamicColorChange: (Boolean) -> Unit,
+    onGitHubRepoChange: (String) -> Unit,
+    onAutoCheckUpdatesChange: (Boolean) -> Unit,
+    onCheckForUpdates: (String) -> Unit,
+    onOpenReleaseNotes: (GitHubReleaseInfo, String) -> Unit,
     onSaveServerConfig: (ServerConfig) -> Unit,
     onTestConnection: (ServerConfig) -> Unit,
     onSendToDesktop: (ServerConfig) -> Unit,
@@ -853,7 +862,25 @@ fun ExportSyncScreen(
                     }
                 }
 
-                // 5. Desktop REST Transfer Log History
+                // 5. App Updates via GitHub Releases
+                item(key = "app_updates") {
+                    AppUpdatesCard(
+                        githubRepo = preferences.githubRepo,
+                        autoCheckUpdates = preferences.autoCheckUpdates,
+                        updateState = updateState,
+                        onGitHubRepoCommit = onGitHubRepoChange,
+                        onAutoCheckUpdatesChange = onAutoCheckUpdatesChange,
+                        onCheckForUpdates = onCheckForUpdates,
+                        onDownloadUpdate = { release ->
+                            if (!openVerifiedGitHubUrl(context, release.preferredOpenUrl)) {
+                                onExportFeedback(context.getString(R.string.update_error_open_browser))
+                            }
+                        },
+                        onOpenReleaseNotes = onOpenReleaseNotes
+                    )
+                }
+
+                // 6. Desktop REST Transfer Log History
                 if (syncLogs.isNotEmpty()) {
                     item(key = "sync_log_header") {
                         Row(

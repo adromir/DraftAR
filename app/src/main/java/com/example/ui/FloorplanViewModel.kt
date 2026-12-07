@@ -4,12 +4,14 @@ import android.app.Application
 import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.BuildConfig
 import com.example.R
 import com.example.ar.ArTrackingSnapshot
 import com.example.ar.Point3D
 import com.example.data.AppPreferences
 import com.example.data.FloorplanDatabase
 import com.example.data.FloorplanRepository
+import com.example.data.RoomLabelValidator
 import com.example.data.SettingsDataStore
 import com.example.domain.AddRoomCommand
 import com.example.domain.ArScanSnapshot
@@ -39,6 +41,9 @@ import com.example.domain.UpdateRoomCommand
 import com.example.domain.WallOpening
 import com.example.export.DxfFloorplanExporter
 import com.example.network.DesktopSyncResult
+import com.example.update.GitHubReleaseChecker
+import com.example.update.GitHubRepoSlug
+import com.example.update.UpdateCheckResult
 import com.example.util.ThemeMode
 import com.example.util.labelRes
 import kotlin.math.abs
@@ -47,6 +52,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -126,6 +132,9 @@ class FloorplanViewModel(application: Application) : AndroidViewModel(applicatio
     val syncLogs: StateFlow<List<SyncLogEntry>> = repository.syncLogs
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    val recentRoomLabels: StateFlow<List<String>> = repository.recentRoomLabels
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     val preferences: StateFlow<AppPreferences> = repository.preferences
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AppPreferences())
 
@@ -145,10 +154,26 @@ class FloorplanViewModel(application: Application) : AndroidViewModel(applicatio
     private val _exportSyncState = MutableStateFlow(ExportSyncUiState())
     val exportSyncState: StateFlow<ExportSyncUiState> = _exportSyncState.asStateFlow()
 
+    private val releaseChecker = GitHubReleaseChecker()
+    private val _updateState = MutableStateFlow<UpdateCheckResult>(UpdateCheckResult.Idle)
+    val updateState: StateFlow<UpdateCheckResult> = _updateState.asStateFlow()
+
+    private val _dismissedUpdateTag = MutableStateFlow<String?>(null)
+    val dismissedUpdateTag: StateFlow<String?> = _dismissedUpdateTag.asStateFlow()
+
     // Command-pattern history managers for AR scanning and Blueprint 2D editing
     private val arScanHistory = CommandHistoryManager<ArScanSnapshot>(maxDepth = 50)
     private val blueprintHistory = CommandHistoryManager<List<Room>>(maxDepth = 60)
     private var dragStartRoomSnapshot: Room? = null
+
+    init {
+        viewModelScope.launch {
+            val initialPrefs = repository.preferences.first()
+            if (initialPrefs.autoCheckUpdates && initialPrefs.githubRepo.isNotBlank()) {
+                checkForUpdates(repoOverride = initialPrefs.githubRepo, silent = true)
+            }
+        }
+    }
 
     private fun localizedString(@StringRes resId: Int, vararg args: Any): String {
         val ctx = getApplication<Application>()
@@ -410,7 +435,7 @@ class FloorplanViewModel(application: Application) : AndroidViewModel(applicatio
      * 2. Runs SharedBoundaryAlignmentEngine to automatically detect if the newly scanned room
      *    shares a wall/boundary with any existing room and snaps them seamlessly together.
      */
-    fun finishCurrentRoomScan(): Boolean {
+    fun finishCurrentRoomScan(assignedLabel: String? = null): Boolean {
         val state = _arScanState.value
         if (state.placedCorners3D.size < 3) {
             _arScanState.update { it.copy(statusBanner = localizedString(R.string.ar_msg_need_3_corners)) }
@@ -425,8 +450,12 @@ class FloorplanViewModel(application: Application) : AndroidViewModel(applicatio
         val prefs = preferences.value
         val nextIndex = project.rooms.size + 1
         val roomPrefix = localizedString(R.string.ar_default_room_prefix)
+        val resolvedName = RoomLabelValidator.normalizeLabel(
+            raw = assignedLabel ?: state.roomName,
+            fallback = "$roomPrefix $nextIndex"
+        )
         val rawRoom = Room(
-            name = state.roomName.trim().ifEmpty { "$roomPrefix $nextIndex" },
+            name = resolvedName,
             corners = localCorners,
             openings = state.pendingOpenings,
             offsetX = center.x,
@@ -707,14 +736,29 @@ class FloorplanViewModel(application: Application) : AndroidViewModel(applicatio
         )
     }
 
+    fun renameRoom(roomId: String, newLabel: String) {
+        val project = activeProject.value ?: return
+        val room = project.rooms.firstOrNull { it.id == roomId } ?: return
+        val normalized = RoomLabelValidator.normalizeLabel(newLabel, room.name)
+        val updated = room.copy(name = normalized)
+        executeBlueprintCommand(
+            command = UpdateRoomCommand(roomId, room, updated, "Rename ${updated.name}"),
+            banner = localizedString(R.string.room_label_renamed_banner, updated.name)
+        )
+        viewModelScope.launch { repository.assignRoomLabel(project.id, roomId, normalized) }
+    }
+
     fun updateRoomProperties(roomId: String, name: String, ceilingM: Double, wallThickM: Double) {
-        val room = activeProject.value?.rooms?.firstOrNull { it.id == roomId } ?: return
+        val project = activeProject.value ?: return
+        val room = project.rooms.firstOrNull { it.id == roomId } ?: return
+        val normalized = RoomLabelValidator.normalizeLabel(name, room.name)
         val updated = room.copy(
-            name = name.trim().ifEmpty { room.name },
+            name = normalized,
             ceilingHeightMeters = ceilingM.coerceIn(1.8, 12.0),
             wallThicknessMeters = wallThickM.coerceIn(0.05, 0.80)
         )
         executeBlueprintCommand(UpdateRoomCommand(roomId, room, updated, "Edit ${updated.name}"))
+        viewModelScope.launch { repository.assignRoomLabel(project.id, roomId, normalized) }
     }
 
     fun deleteRoom(roomId: String) {
@@ -892,6 +936,59 @@ class FloorplanViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun setSnapOrthogonal(enabled: Boolean) {
         viewModelScope.launch { repository.setSnapOrthogonal(enabled) }
+    }
+
+    fun setGitHubRepo(repo: String) {
+        val trimmed = repo.trim()
+        val normalized = GitHubRepoSlug.parse(trimmed)?.canonical ?: trimmed
+        viewModelScope.launch { repository.setGitHubRepo(normalized) }
+        if (trimmed.isEmpty()) {
+            _updateState.value = UpdateCheckResult.Idle
+        }
+    }
+
+    fun setAutoCheckUpdates(enabled: Boolean) {
+        viewModelScope.launch { repository.setAutoCheckUpdates(enabled) }
+    }
+
+    fun checkForUpdates(repoOverride: String? = null, silent: Boolean = false) {
+        val rawRepo = (repoOverride ?: preferences.value.githubRepo).trim()
+        if (rawRepo.isEmpty()) {
+            if (!silent) {
+                _updateState.value = UpdateCheckResult.RepositoryNotConfigured
+            }
+            return
+        }
+        val slug = GitHubRepoSlug.parse(rawRepo)
+        if (slug == null) {
+            if (!silent) {
+                _updateState.value = UpdateCheckResult.InvalidRepository(rawRepo)
+            }
+            return
+        }
+
+        viewModelScope.launch {
+            repository.setGitHubRepo(slug.canonical)
+            if (!silent) {
+                _updateState.value = UpdateCheckResult.Checking
+            }
+            val result = releaseChecker.checkLatestRelease(
+                repoInput = slug.canonical,
+                currentVersionName = BuildConfig.VERSION_NAME
+            )
+            if (silent && result is UpdateCheckResult.Error) {
+                _updateState.value = UpdateCheckResult.Idle
+            } else {
+                if (result is UpdateCheckResult.UpdateAvailable && !silent) {
+                    _dismissedUpdateTag.value = null
+                }
+                _updateState.value = result
+            }
+        }
+    }
+
+    fun dismissUpdateBanner(tagName: String) {
+        _dismissedUpdateTag.value = tagName
     }
 
     fun saveServerConfig(config: ServerConfig) {

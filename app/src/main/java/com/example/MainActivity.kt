@@ -8,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -36,7 +37,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -52,12 +55,17 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.ui.FloorplanViewModel
+import com.example.ui.components.UpdateAvailableBanner
+import com.example.ui.components.UpdateAvailableDialog
+import com.example.ui.components.openVerifiedGitHubUrl
 import com.example.ui.screens.ArScanScreen
 import com.example.ui.screens.BlueprintEditorScreen
 import com.example.ui.screens.ExportSyncScreen
 import com.example.ui.screens.ProjectsScreen
 import com.example.ui.theme.DraftArTheme
 import com.example.ui.theme.resolveDarkTheme
+import com.example.update.GitHubReleaseInfo
+import com.example.update.UpdateCheckResult
 import com.example.util.ThemeMode
 import com.example.util.findActivity
 
@@ -126,6 +134,11 @@ fun DraftArRootApp(
     val editorState by viewModel.editorState.collectAsStateWithLifecycle()
     val exportSyncState by viewModel.exportSyncState.collectAsStateWithLifecycle()
     val syncLogs by viewModel.syncLogs.collectAsStateWithLifecycle()
+    val recentRoomLabels by viewModel.recentRoomLabels.collectAsStateWithLifecycle()
+    val updateState by viewModel.updateState.collectAsStateWithLifecycle()
+    val dismissedUpdateTag by viewModel.dismissedUpdateTag.collectAsStateWithLifecycle()
+
+    var updateDialogPayload by remember { mutableStateOf<Pair<GitHubReleaseInfo, String>?>(null) }
 
     val context = LocalContext.current
     val darkTheme = resolveDarkTheme(preferences.themeMode)
@@ -257,13 +270,33 @@ fun DraftArRootApp(
                             }
                         }
 
-                        NavHost(
-                            navController = navController,
-                            startDestination = ROUTE_PROJECTS,
+                        Column(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxSize()
                         ) {
+                            val availableUpdate = updateState as? UpdateCheckResult.UpdateAvailable
+                            if (availableUpdate != null &&
+                                availableUpdate.release.tagName != dismissedUpdateTag
+                            ) {
+                                UpdateAvailableBanner(
+                                    release = availableUpdate.release,
+                                    onOpenUpdateDialog = {
+                                        updateDialogPayload = availableUpdate.release to availableUpdate.currentVersion
+                                    },
+                                    onDismiss = {
+                                        viewModel.dismissUpdateBanner(availableUpdate.release.tagName)
+                                    }
+                                )
+                            }
+
+                            NavHost(
+                                navController = navController,
+                                startDestination = ROUTE_PROJECTS,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxSize()
+                            ) {
                             composable(ROUTE_PROJECTS) {
                                 ProjectsScreen(
                                     projects = projects,
@@ -292,6 +325,7 @@ fun DraftArRootApp(
                                 ArScanScreen(
                                     activeProject = activeProject,
                                     scanState = arScanState,
+                                    recentRoomLabels = recentRoomLabels,
                                     unitSystem = preferences.unitSystem,
                                     snapOrthogonal = preferences.snapOrthogonal,
                                     onTrackingUpdate = viewModel::onArTrackingUpdate,
@@ -303,8 +337,8 @@ fun DraftArRootApp(
                                     onUndo = viewModel::undoLastArPoint,
                                     onRedo = viewModel::redoLastArPoint,
                                     onClear = viewModel::clearCurrentArScan,
-                                    onFinishRoom = {
-                                        if (viewModel.finishCurrentRoomScan()) {
+                                    onFinishRoom = { assignedLabel ->
+                                        if (viewModel.finishCurrentRoomScan(assignedLabel)) {
                                             navigateToTab(ROUTE_BLUEPRINT)
                                         }
                                     },
@@ -316,6 +350,7 @@ fun DraftArRootApp(
                                 BlueprintEditorScreen(
                                     project = activeProject,
                                     editorState = editorState,
+                                    recentRoomLabels = recentRoomLabels,
                                     unitSystem = preferences.unitSystem,
                                     darkTheme = darkTheme,
                                     onSelectRoomWall = viewModel::selectRoom,
@@ -323,6 +358,7 @@ fun DraftArRootApp(
                                     onDragRoom = viewModel::dragRoomWithSnap,
                                     onEndDragRoom = viewModel::endRoomDrag,
                                     onRotateRoom = viewModel::rotateRoom,
+                                    onRenameRoom = viewModel::renameRoom,
                                     onUpdateRoomProps = viewModel::updateRoomProperties,
                                     onDeleteRoom = viewModel::deleteRoom,
                                     onResizeWall = viewModel::resizeWall,
@@ -347,9 +383,16 @@ fun DraftArRootApp(
                                     preferences = preferences,
                                     syncUiState = exportSyncState,
                                     syncLogs = syncLogs,
+                                    updateState = updateState,
                                     onUnitSystemChange = viewModel::setUnitSystem,
                                     onThemeModeChange = viewModel::setThemeMode,
                                     onDynamicColorChange = viewModel::setDynamicColor,
+                                    onGitHubRepoChange = viewModel::setGitHubRepo,
+                                    onAutoCheckUpdatesChange = viewModel::setAutoCheckUpdates,
+                                    onCheckForUpdates = { repo -> viewModel.checkForUpdates(repoOverride = repo) },
+                                    onOpenReleaseNotes = { release, currentVer ->
+                                        updateDialogPayload = release to currentVer
+                                    },
                                     onSaveServerConfig = viewModel::saveServerConfig,
                                     onTestConnection = viewModel::testDesktopConnection,
                                     onSendToDesktop = viewModel::sendActiveProjectToDesktop,
@@ -358,10 +401,31 @@ fun DraftArRootApp(
                                     onExportFeedback = viewModel::showExportMessage,
                                     onClearSyncLogs = viewModel::clearSyncLogs
                                 )
+                            }
+                        }
                         }
                     }
+                }
+
+                updateDialogPayload?.let { (release, currentVer) ->
+                    UpdateAvailableDialog(
+                        currentVersion = currentVer,
+                        release = release,
+                        onDownloadClick = {
+                            if (!openVerifiedGitHubUrl(context, release.preferredOpenUrl)) {
+                                viewModel.showExportMessage(context.getString(R.string.update_error_open_browser))
+                            }
+                            updateDialogPayload = null
+                        },
+                        onViewOnGitHubClick = {
+                            if (!openVerifiedGitHubUrl(context, release.htmlUrl)) {
+                                viewModel.showExportMessage(context.getString(R.string.update_error_open_browser))
+                            }
+                            updateDialogPayload = null
+                        },
+                        onDismiss = { updateDialogPayload = null }
+                    )
                 }
             }
         }
     }
-}

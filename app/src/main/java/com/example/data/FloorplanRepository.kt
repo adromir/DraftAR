@@ -9,6 +9,7 @@ import com.example.network.DesktopPayloadBuilder
 import com.example.network.DesktopSyncResult
 import com.example.network.DesktopSyncService
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 
 class FloorplanRepository(
@@ -16,8 +17,20 @@ class FloorplanRepository(
     private val settingsDataStore: SettingsDataStore,
     private val syncService: DesktopSyncService = DesktopSyncService()
 ) {
-    val allProjects: Flow<List<FloorplanProject>> =
-        dao.observeAllProjects().map { list -> list.map(FloorplanJsonMapper::fromEntity) }
+    val allProjects: Flow<List<FloorplanProject>> = combine(
+        dao.observeAllProjects(),
+        dao.observeAllRoomLabels()
+    ) { projectEntities, roomLabels ->
+        projectEntities.map { entity ->
+            val project = FloorplanJsonMapper.fromEntity(entity)
+            FloorplanJsonMapper.applyStoredRoomLabels(project, roomLabels)
+        }
+    }
+
+    val recentRoomLabels: Flow<List<String>> = dao.observeRecentLabels()
+
+    fun observeRoomLabelsForProject(projectId: String): Flow<List<RoomLabelEntity>> =
+        dao.observeRoomLabelsForProject(projectId)
 
     val syncLogs: Flow<List<SyncLogEntry>> =
         dao.observeSyncLogs().map { list -> list.map(FloorplanJsonMapper::toSyncLogEntry) }
@@ -25,11 +38,54 @@ class FloorplanRepository(
     val preferences: Flow<AppPreferences> = settingsDataStore.preferencesFlow
 
     suspend fun saveProject(project: FloorplanProject) {
-        val updated = project.copy(updatedAt = System.currentTimeMillis())
+        val now = System.currentTimeMillis()
+        val updated = project.copy(updatedAt = now)
         dao.upsertProject(FloorplanJsonMapper.toEntity(updated))
+
+        if (updated.rooms.isEmpty()) {
+            dao.deleteRoomLabelsForProject(updated.id)
+        } else {
+            val labelEntities = updated.rooms.map { room ->
+                RoomLabelEntity(
+                    roomId = room.id,
+                    projectId = updated.id,
+                    label = RoomLabelValidator.normalizeLabel(room.name, room.name),
+                    updatedAt = now
+                )
+            }
+            dao.upsertRoomLabels(labelEntities)
+            dao.deleteOrphanedRoomLabels(updated.id, updated.rooms.map { it.id })
+        }
+    }
+
+    /**
+     * Persists a room's assigned label directly to the `room_labels` Room table and keeps the
+     * parent `floorplan_projects` snapshot synchronized.
+     */
+    suspend fun assignRoomLabel(projectId: String, roomId: String, label: String) {
+        val normalized = RoomLabelValidator.normalizeLabel(label, "")
+        if (normalized.isEmpty()) return
+        val now = System.currentTimeMillis()
+        dao.upsertRoomLabel(
+            RoomLabelEntity(
+                roomId = roomId,
+                projectId = projectId,
+                label = normalized,
+                updatedAt = now
+            )
+        )
+        val projectEntity = dao.getProjectById(projectId) ?: return
+        val project = FloorplanJsonMapper.fromEntity(projectEntity)
+        val updatedRooms = project.rooms.map { room ->
+            if (room.id == roomId) room.copy(name = normalized) else room
+        }
+        dao.upsertProject(
+            FloorplanJsonMapper.toEntity(project.copy(rooms = updatedRooms, updatedAt = now))
+        )
     }
 
     suspend fun deleteProject(projectId: String) {
+        dao.deleteRoomLabelsForProject(projectId)
         dao.deleteProjectById(projectId)
     }
 
@@ -40,6 +96,10 @@ class FloorplanRepository(
     suspend fun setDynamicColor(enabled: Boolean) = settingsDataStore.setDynamicColor(enabled)
 
     suspend fun setSnapOrthogonal(enabled: Boolean) = settingsDataStore.setSnapOrthogonal(enabled)
+
+    suspend fun setGitHubRepo(repo: String) = settingsDataStore.setGitHubRepo(repo)
+
+    suspend fun setAutoCheckUpdates(enabled: Boolean) = settingsDataStore.setAutoCheckUpdates(enabled)
 
     suspend fun updateServerConfig(config: ServerConfig) = settingsDataStore.updateServerConfig(config)
 

@@ -90,6 +90,7 @@ import com.example.ui.ArScanState
 import com.example.ui.ArToolMode
 import com.example.ui.components.ArDimensionOverlayLayer
 import com.example.ui.components.FloorPlaneIndicatorOverlay
+import com.example.ui.components.RoomNamePickerDialog
 import com.example.ui.theme.ArchitectAmber
 import com.example.ui.theme.BlueprintMidnight
 import com.example.ui.theme.InkWhite
@@ -104,6 +105,7 @@ import kotlin.math.min
 fun ArScanScreen(
     activeProject: FloorplanProject?,
     scanState: ArScanState,
+    recentRoomLabels: List<String>,
     unitSystem: UnitSystem,
     snapOrthogonal: Boolean,
     onTrackingUpdate: (ArTrackingSnapshot) -> Unit,
@@ -115,7 +117,7 @@ fun ArScanScreen(
     onUndo: () -> Unit,
     onRedo: () -> Unit,
     onClear: () -> Unit,
-    onFinishRoom: () -> Unit,
+    onFinishRoom: (String) -> Unit,
     onGoToBlueprint: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -133,6 +135,7 @@ fun ArScanScreen(
     }
 
     var showRoomNameDialog by remember { mutableStateOf(false) }
+    var showSaveScannedRoomDialog by remember { mutableStateOf(false) }
     var showFloorPlaneMesh by remember { mutableStateOf(true) }
 
     if (!hasCameraPermission) {
@@ -523,9 +526,9 @@ fun ArScanScreen(
                         )
                     }
 
-                    // Finish & Save Room Button
+                    // Finish & Save Room Button -> prompts RoomNamePickerDialog to assign label & save to Room DB
                     FilledTonalButton(
-                        onClick = onFinishRoom,
+                        onClick = { showSaveScannedRoomDialog = true },
                         enabled = scanState.placedCorners3D.size >= 3,
                         modifier = Modifier
                             .height(48.dp)
@@ -540,30 +543,35 @@ fun ArScanScreen(
         }
     }
 
+    val defaultRoomPrefix = stringResource(R.string.ar_default_room_prefix)
+    val fallbackRoomName = "$defaultRoomPrefix ${(activeProject?.rooms?.size ?: 0) + 1}"
+
     if (showRoomNameDialog) {
-        val defaultRoomPrefix = stringResource(R.string.ar_default_room_prefix)
-        var tempName by remember(scanState.roomName) { mutableStateOf(scanState.roomName) }
-        AlertDialog(
-            onDismissRequest = { showRoomNameDialog = false },
-            title = { Text(stringResource(R.string.ar_room_name_dialog_title)) },
-            text = {
-                OutlinedTextField(
-                    value = tempName,
-                    onValueChange = { tempName = it },
-                    label = { Text(stringResource(R.string.ar_room_label_field)) },
-                    placeholder = { Text(stringResource(R.string.ar_room_label_placeholder)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            },
-            confirmButton = {
-                Button(onClick = {
-                    onRenameRoom(tempName.trim().ifEmpty { defaultRoomPrefix })
-                    showRoomNameDialog = false
-                }) { Text(stringResource(R.string.action_save)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showRoomNameDialog = false }) { Text(stringResource(R.string.action_cancel)) }
+        RoomNamePickerDialog(
+            initialName = scanState.roomName,
+            fallbackName = fallbackRoomName,
+            title = stringResource(R.string.room_label_assign_title),
+            confirmLabel = stringResource(R.string.action_apply),
+            recentSavedLabels = recentRoomLabels,
+            onDismiss = { showRoomNameDialog = false },
+            onConfirm = { chosenLabel ->
+                onRenameRoom(chosenLabel)
+                showRoomNameDialog = false
+            }
+        )
+    }
+
+    if (showSaveScannedRoomDialog) {
+        RoomNamePickerDialog(
+            initialName = scanState.roomName,
+            fallbackName = fallbackRoomName,
+            title = stringResource(R.string.room_label_save_scanned_title),
+            confirmLabel = stringResource(R.string.room_label_save_room_cta),
+            recentSavedLabels = recentRoomLabels,
+            onDismiss = { showSaveScannedRoomDialog = false },
+            onConfirm = { chosenLabel ->
+                showSaveScannedRoomDialog = false
+                onFinishRoom(chosenLabel)
             }
         )
     }
